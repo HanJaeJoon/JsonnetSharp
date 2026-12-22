@@ -80,10 +80,16 @@ public sealed class JsonnetVm
         set => _errorFormatter.MaxStackTraceSize = value;
     }
 
-    /// <summary>Gets or sets whether the program must evaluate to a string, which is output directly instead of as JSON.</summary>
+    /// <summary>
+    /// Gets or sets whether the program must evaluate to a string, which is output directly instead of as JSON.
+    /// In the <c>*Multi</c> methods every field must be a string instead; the <c>*Stream</c> methods ignore it.
+    /// </summary>
     public bool StringOutput { get; set; }
 
-    /// <summary>Gets or sets whether a trailing newline is added to the output. Default true.</summary>
+    /// <summary>
+    /// Gets or sets whether a trailing newline is added to the output. Default true. The <c>*Stream</c> methods
+    /// ignore it: each document always ends with a newline.
+    /// </summary>
     public bool OutputNewline { get; set; } = true;
 
     /// <summary>
@@ -334,7 +340,7 @@ public sealed class JsonnetVm
     /// </summary>
     /// <param name="filename">The name used in error messages.</param>
     /// <param name="snippet">The Jsonnet code.</param>
-    /// <returns>A map from field name to JSON text, in sorted key order.</returns>
+    /// <returns>A map from field name to JSON text (the string itself when <see cref="StringOutput"/> is set), in sorted key order.</returns>
     /// <exception cref="JsonnetException">The program failed; the message is the formatted error.</exception>
     public IReadOnlyDictionary<string, string> EvaluateAnonymousSnippetMulti(string filename, string snippet) =>
         (Dictionary<string, string>)EvaluateSnippet(NotNull(filename, nameof(filename)), "", NotNull(snippet, nameof(snippet)), EvalKind.Multi);
@@ -353,7 +359,7 @@ public sealed class JsonnetVm
 
     /// <summary>Evaluates a Jsonnet file to an object and returns the JSON text of each field.</summary>
     /// <param name="filename">The file to evaluate.</param>
-    /// <returns>A map from field name to JSON text, in sorted key order.</returns>
+    /// <returns>A map from field name to JSON text (the string itself when <see cref="StringOutput"/> is set), in sorted key order.</returns>
     /// <exception cref="JsonnetException">The program failed; the message is the formatted error.</exception>
     public IReadOnlyDictionary<string, string> EvaluateFileMulti(string filename) =>
         (Dictionary<string, string>)EvaluateMainFile(NotNull(filename, nameof(filename)), EvalKind.Multi);
@@ -438,9 +444,13 @@ public sealed class JsonnetVm
     /// </summary>
     /// <param name="importedFrom">The file the paths are imported from ("" for an anonymous location).</param>
     /// <param name="importedPaths">The files whose dependencies to find.</param>
-    /// <param name="canonicalPaths">With a <see cref="FileImporter"/>, whether to return cleaned absolute paths. Default true.</param>
+    /// <param name="canonicalPaths">With a <see cref="FileImporter"/>, whether to return cleaned absolute paths. Default true.
+    /// Unlike go-jsonnet, which also resolves symbolic links and the letter case stored on disk, a file reached through
+    /// a link or under two spellings is listed once per spelling.</param>
     /// <returns>The dependencies in sorted order.</returns>
     /// <exception cref="JsonnetException">An import failed.</exception>
+    /// <exception cref="InvalidOperationException">The importer returned a different <see cref="JsonnetContents"/>
+    /// instance for a location it had served before (go-jsonnet panics).</exception>
     public IReadOnlyList<string> FindDependencies(string importedFrom, IReadOnlyList<string> importedPaths, bool canonicalPaths = true)
     {
         NotNull(importedFrom, nameof(importedFrom));
@@ -513,6 +523,8 @@ public sealed class JsonnetVm
     /// <param name="importedPath">The path as written in the import expression.</param>
     /// <returns>The location the importer found the file at.</returns>
     /// <exception cref="JsonnetException">The importer failed; the message is its error text.</exception>
+    /// <exception cref="InvalidOperationException">The importer returned a different <see cref="JsonnetContents"/>
+    /// instance for a location it had served before (go-jsonnet panics).</exception>
     public string ResolveImport(string importedFrom, string importedPath)
     {
         ImportData(importedFrom, importedPath, out string foundAt);
@@ -529,6 +541,8 @@ public sealed class JsonnetVm
     /// <returns>The file contents: <see cref="JsonnetContents.Data"/> for the raw bytes (as go's string carries them),
     /// <see cref="JsonnetContents.ToString"/> for the text.</returns>
     /// <exception cref="JsonnetException">The importer failed; the message is its error text.</exception>
+    /// <exception cref="InvalidOperationException">The importer returned a different <see cref="JsonnetContents"/>
+    /// instance for a location it had served before (go-jsonnet panics).</exception>
     public JsonnetContents ImportData(string importedFrom, string importedPath, out string foundAt)
     {
         NotNull(importedFrom, nameof(importedFrom));

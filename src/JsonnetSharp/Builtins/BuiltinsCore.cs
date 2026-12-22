@@ -529,7 +529,8 @@ internal static partial class Builtins
         {
             throw new RuntimeError("Shift by negative exponent.", i.GetCurrentStackTrace());
         }
-        return MakeDoubleCheck(i, f((long)x.Value, (long)y.Value));
+        // NaN passes the range checks; a plain cast gives 0 for it on .NET 9+ and MinInt64 before, as go does.
+        return MakeDoubleCheck(i, f(Util.GoFloatToInt64(x.Value), Util.GoFloatToInt64(y.Value)));
     }
 
     private static string BitwiseRangeMessage(double v) =>

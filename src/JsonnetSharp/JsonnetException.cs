@@ -2,9 +2,12 @@ namespace JsonnetSharp;
 
 /// <summary>
 /// An error reported by Jsonnet. <see cref="Exception.Message"/> is exactly the text go-jsonnet's
-/// returned error prints, including the stack trace and the trailing newline.
+/// returned error prints. For a failed evaluation that includes the stack trace and the trailing newline.
 /// </summary>
 /// <remarks>
+/// An importer failure reported by <see cref="JsonnetVm.ResolveImport"/>, <see cref="JsonnetVm.ImportData"/>
+/// or, for the paths passed in, <see cref="JsonnetVm.FindDependencies"/> is the importer's error text alone,
+/// without a stack trace or a trailing newline, as in go-jsonnet.
 /// Errors that go-jsonnet formats as "INTERNAL ERROR" (for example an importer failure while loading
 /// the main file in <see cref="JsonnetVm.EvaluateFile"/>) are thrown as this base type; their bug report
 /// link points at the JsonnetSharp issue tracker instead of go-jsonnet's.

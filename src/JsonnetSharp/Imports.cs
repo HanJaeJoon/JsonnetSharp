@@ -316,6 +316,8 @@ public sealed class FileImporter : IJsonnetImporter
                     return "The process cannot access the file because it is being used by another process.";
                 case 33: // ERROR_LOCK_VIOLATION
                     return "The process cannot access the file because another process has locked a portion of the file.";
+                case 267: // ERROR_DIRECTORY: a file path with a trailing separator
+                    return "The directory name is invalid.";
             }
         }
         else if (e is UnauthorizedAccessException)

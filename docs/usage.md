@@ -54,10 +54,12 @@ vm.EvaluateAnonymousSnippet("main.jsonnet", "(import 'lib.libsonnet').greet('wor
 Custom importers implement `IJsonnetImporter`. They report a missing file by throwing, and must return the same
 `JsonnetContents` instance each time for the same location, because the VM caches imports. Assigning `vm.Importer`
 clears that cache; otherwise the same VM does not re-read a file changed on disk, as in go-jsonnet. A `FileImporter`
-may be shared by VMs on different threads; a shared custom importer must be thread-safe.
+also caches the files it has read for its own lifetime, so assign a new `FileImporter` to see a changed file. A
+`FileImporter` may be shared by VMs on different threads; a shared custom importer must be thread-safe.
 
 `ResolveImport`, `ImportData` and `FindDependencies` expose the importer as go-jsonnet's VM does. `ImportData`
-returns the `JsonnetContents`, whose `Data` keeps the raw bytes.
+returns the `JsonnetContents`, whose `Data` keeps the raw bytes. Their importer errors are the importer's text alone,
+without a stack trace or trailing newline.
 
 ## Native functions
 
@@ -87,7 +89,9 @@ IReadOnlyList<string> docs = vm.EvaluateAnonymousSnippetStream("s.jsonnet",
     "[{ kind: 'Service' }, { kind: 'Deployment' }]"); // go-jsonnet's -y: one JSON text per element
 ```
 
-`EvaluateFileMulti` and `EvaluateFileStream` do the same for files.
+`EvaluateFileMulti` and `EvaluateFileStream` do the same for files. With `StringOutput = true` the multi methods
+require every field to be a string and return it as is; the stream methods ignore `StringOutput` and
+`OutputNewline`, as go-jsonnet does.
 
 ## Errors
 
@@ -126,6 +130,7 @@ thread's stack allows (it should be at least 1 MB). Culture and `AsyncLocal` val
 
 There is no cancellation token. If the waiting thread is interrupted (or aborted on .NET Framework), the evaluation
 stops at its next function call (or inside `std.range` and `std.makeArray`) before the exception propagates; other
-builtins finish their current call first.
+builtins finish their current call first. With `EvaluationStackSize = 0` there is no waiting thread, so an interrupt
+does not stop the evaluation.
 
 A `JsonnetVm` is not thread-safe; use one per thread (creating one is cheap).

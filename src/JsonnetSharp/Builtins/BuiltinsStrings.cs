@@ -290,7 +290,8 @@ internal static partial class Builtins
             throw i.Error("Codepoints must be >= 0, got " + Interpreter.FormatFloatV(n.Value));
         }
         // string(rune(n)) turns surrogates into U+FFFD.
-        int r = (int)n.Value;
+        // NaN passes both checks; go's rune(NaN) is MinInt32, an invalid rune (a plain cast gives 0 on .NET 9+).
+        int r = double.IsNaN(n.Value) ? int.MinValue : (int)n.Value;
         return new ValueFlatString(new[] { GoUtf8.ValidRune(r) ? r : GoUtf8.RuneError });
     }
 

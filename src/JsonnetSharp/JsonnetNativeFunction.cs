@@ -39,7 +39,7 @@ public sealed class JsonnetNativeFunction
                 throw new ArgumentException(p == null ? "A parameter name is null." : "Duplicate parameter name \"" + p + "\".", nameof(parameters));
             }
         }
-        Parameters = copy;
+        Parameters = Array.AsReadOnly(copy); // a cast back to string[] must not get past the checks above
         Func = func ?? throw new ArgumentNullException(nameof(func));
     }
 

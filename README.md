@@ -68,6 +68,8 @@ is returned as is (go-jsonnet's `-S`).
   an error names); JsonnetSharp always gives one of go-jsonnet's answers.
 - `FileImporter` reports a directory import as "is a directory" and a path with reserved characters as not found
   on every OS, as go-jsonnet does on Linux.
+- `FindDependencies` returns cleaned absolute paths but does not resolve symbolic links or the letter case stored
+  on disk, which go-jsonnet does: a file imported under two spellings is listed twice.
 - Not ported: `ExtNode`/`TlaNode` (AST-valued variables), the deprecated `EvaluateSnippet`, the command line
   programs (`jsonnet`, `jsonnetfmt`, `jsonnet-lint`), the formatter, the linter and the debugger.
 
