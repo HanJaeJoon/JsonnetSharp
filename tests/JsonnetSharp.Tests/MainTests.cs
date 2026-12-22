@@ -248,7 +248,10 @@ public class MainTests
 
     private sealed class FactNotOnWindowsAttribute : FactAttribute
     {
-        public FactNotOnWindowsAttribute()
+        public FactNotOnWindowsAttribute(
+            [System.Runtime.CompilerServices.CallerFilePath] string? sourceFilePath = null,
+            [System.Runtime.CompilerServices.CallerLineNumber] int sourceLineNumber = -1)
+            : base(sourceFilePath, sourceLineNumber)
         {
             if (Path.DirectorySeparatorChar == '\\')
             {
