@@ -295,7 +295,7 @@ Applied in the fix pass between the first and second finder passes; the CHANGELO
   as a runtime error (`StringBuildersStopAtTheDotNetLimit`).
 - Lone UTF-16 surrogates from the host become U+FFFD on every path (`LoneSurrogatesFromTheHostBecomeReplacementCharacters`).
 - `std.equalsIgnoreCase` and Go-quoted error text use Unicode 15.0 on every runtime (`EqualsIgnoreCaseUsesUnicode15`,
-  `QuotedFieldNamesUseUnicode15`, `UnicodeTablesMatchDotNet8`).
+  `QuotedFieldNamesUseUnicode15`, `IsPrintMatchesUnicode15`, `EqualFoldMatchesGo`).
 - `std.parseYaml` error texts with `.nan`, mixed-type or non-ASCII keys, `!!binary` values and repeated `-0.0` keys
   match go (`YamlNanKeyInErrorText`, `YamlMixedKeyTypesInGoOrder`, `YamlStringKeysInCodePointOrder`,
   `YamlBinaryKeepsInvalidBytesUntilJson`, `YamlSignedZeroKeyKeepsTheLastSpelling`).

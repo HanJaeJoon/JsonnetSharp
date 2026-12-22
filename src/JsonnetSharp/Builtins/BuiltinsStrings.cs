@@ -236,8 +236,8 @@ internal static partial class Builtins
     // strings.EqualFold under simple Unicode case folding.
     // shortcut: approximates Go's SimpleFold orbits with Unicode 15.0 simple upper/lower casing (fixed tables,
     // so every runtime agrees) plus the special simple case foldings (CaseFolding.txt) that casing alone misses.
-    // It matched go-jsonnet on all 2974 case pairs tried; port unicode.SimpleFold if a gap shows.
-    private static readonly Dictionary<int, int> SpecialFolds = new()
+    // The pairs it treats as equal are exactly go-jsonnet's (test EqualFoldMatchesGo).
+    internal static readonly Dictionary<int, int> SpecialFolds = new()
     {
         [0x00B5] = 0x03BC, [0x017F] = 0x0073, [0x0345] = 0x03B9, [0x03C2] = 0x03C3, [0x03D0] = 0x03B2,
         [0x03D1] = 0x03B8, [0x03D5] = 0x03C6, [0x03D6] = 0x03C0, [0x03F0] = 0x03BA, [0x03F1] = 0x03C1,
@@ -249,7 +249,7 @@ internal static partial class Builtins
         [0x1C85] = 0x0442, [0x1C86] = 0x044A, [0x1C87] = 0x0463, [0x1C88] = 0xA64B,
     };
 
-    private static bool EqualFold(int[] a, int[] b)
+    internal static bool EqualFold(int[] a, int[] b)
     {
         if (a.Length != b.Length)
         {

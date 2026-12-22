@@ -1,5 +1,5 @@
 // Unicode 15.0 tables (the version of Go 1.24, which go-jsonnet 0.22.0 is built with), generated from .NET 8's
-// CharUnicodeInfo and invariant casing; a .NET 8 test checks them against the runtime. Fixed tables keep
+// CharUnicodeInfo and invariant casing; tests check them against Unicode 15.0 and go-jsonnet's answers. Fixed tables keep
 // std.equalsIgnoreCase and Go-quoted error text independent of the runtime's Unicode version
 // (.NET Framework's older tables, .NET 10's Unicode 16).
 

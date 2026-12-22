@@ -377,29 +377,78 @@ public class DogfoodRound1Tests
         Assert.Equal("\tField \"\\u00ad\"\t", Field(0xAD));
     }
 
-#if NET8_0
-    // The fixed tables are .NET 8's Unicode 15.0 data.
+    // The fixed tables are checked against fixed reference data, not against the runtime: .NET takes casing from
+    // the operating system's ICU or NLS, so it changes with the machine (U+019B got an uppercase form in Unicode
+    // 16.0, which Ubuntu 26.04's ICU has and the Go 1.24 that builds go-jsonnet 0.22.0 does not).
+    private static IEnumerable<string[]> UnicodeReference(string file) =>
+        File.ReadLines(Path.Combine(AppContext.BaseDirectory, "unicode", file))
+            .Where(line => !line.StartsWith("#", StringComparison.Ordinal)).Select(line => line.Split(';'));
+
     [Fact]
-    public void UnicodeTablesMatchDotNet8()
+    public void IsPrintMatchesUnicode15()
     {
-        for (int cp = 0; cp <= 0x10FFFF; cp++)
+        int next = 0;
+        foreach (string[] run in UnicodeReference("categories-15.0.0.txt"))
         {
-            if (cp >= 0xD800 && cp <= 0xDFFF)
+            Assert.Equal(next, Convert.ToInt32(run[0], 16));
+            // unicode.IsPrint: letters, marks, numbers, punctuation, symbols and the ASCII space
+            bool print = "LMNPS".IndexOf(run[2][0]) >= 0;
+            for (next = Convert.ToInt32(run[0], 16); next <= Convert.ToInt32(run[1], 16); next++)
             {
-                continue;
+                Assert.True((print || next == 0x20) == UnicodeTables.IsPrint(next), next.ToString("X"));
             }
-            string s = char.ConvertFromUtf32(cp);
-            System.Globalization.UnicodeCategory c = System.Globalization.CharUnicodeInfo.GetUnicodeCategory(cp);
-            bool print = cp < 0x80 ? cp >= 0x20 && cp < 0x7F : c is not (System.Globalization.UnicodeCategory.SpaceSeparator or
-                System.Globalization.UnicodeCategory.LineSeparator or System.Globalization.UnicodeCategory.ParagraphSeparator or
-                System.Globalization.UnicodeCategory.Control or System.Globalization.UnicodeCategory.Format or
-                System.Globalization.UnicodeCategory.PrivateUse or System.Globalization.UnicodeCategory.OtherNotAssigned);
-            Assert.True(print == UnicodeTables.IsPrint(cp), cp.ToString("X"));
-            Assert.True(char.ConvertToUtf32(s.ToUpperInvariant(), 0) == UnicodeTables.ToUpper(cp), cp.ToString("X"));
-            Assert.True(char.ConvertToUtf32(s.ToLowerInvariant(), 0) == UnicodeTables.ToLower(cp), cp.ToString("X"));
+        }
+        Assert.Equal(0x110000, next);
+    }
+
+    // Every pair of distinct code points std.equalsIgnoreCase treats as equal, against go-jsonnet's own answers.
+    [Fact]
+    public void EqualFoldMatchesGo()
+    {
+        static (int, int) Pair(string a, string b) => (Convert.ToInt32(a, 16), Convert.ToInt32(b, 16));
+        HashSet<(int, int)> expected = new(UnicodeReference("equalfold-go1.24.txt").Where(f => f[0][0] != '!').Select(f => Pair(f[0], f[1])));
+        Assert.Equal(1487, expected.Count);
+        Assert.Contains((0x4B, 0x212A), expected);
+
+        // Two code points are equal when they share a special fold, an uppercase or a lowercase form.
+        static int[] Keys(int cp)
+        {
+            int f = Builtins.SpecialFolds.TryGetValue(cp, out int special) ? special : cp;
+            return new[] { f, UnicodeTables.ToUpper(f), UnicodeTables.ToLower(f) };
+        }
+        HashSet<int> cased = new();
+        for (int cp = 0; cp < 0x110000; cp++)
+        {
+            int[] keys = Keys(cp);
+            if (keys.Any(k => k != cp))
+            {
+                cased.Add(cp);
+                cased.UnionWith(keys);
+            }
+        }
+        HashSet<(int, int)> actual = new();
+        foreach (IGrouping<(int, int), int> group in cased.SelectMany(cp => Keys(cp).Select((key, kind) => (Key: (kind, key), cp))).GroupBy(x => x.Key, x => x.cp))
+        {
+            foreach (int a in group)
+            {
+                foreach (int b in group.Where(b => a < b))
+                {
+                    actual.Add((a, b));
+                }
+            }
+        }
+        string Show(IEnumerable<(int, int)> pairs) => string.Join(" ", pairs.OrderBy(x => x).Select(x => x.Item1.ToString("X4") + ";" + x.Item2.ToString("X4")));
+        Assert.Equal("", Show(actual.Except(expected)));
+        Assert.Equal("", Show(expected.Except(actual)));
+        foreach ((int a, int b) in expected)
+        {
+            Assert.True(Builtins.EqualFold(new[] { a }, new[] { b }) && Builtins.EqualFold(new[] { b }, new[] { a }), a.ToString("X"));
+        }
+        foreach ((int a, int b) in UnicodeReference("equalfold-go1.24.txt").Where(f => f[0][0] == '!').Select(f => Pair(f[0].Substring(1), f[1])))
+        {
+            Assert.False(Builtins.EqualFold(new[] { a }, new[] { b }) || Builtins.EqualFold(new[] { b }, new[] { a }), a.ToString("X"));
         }
     }
-#endif
 
     // yaml-negzero-key-not-updated
     [Fact]
