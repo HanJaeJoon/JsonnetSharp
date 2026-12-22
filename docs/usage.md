@@ -119,8 +119,9 @@ argument throws `ArgumentNullException`.
 go-jsonnet grows its stack up to 1 GB, so each evaluation runs on a thread with a big stack while the caller
 waits: 256 MB by default, 32 MB on .NET Framework (which commits a thread's whole stack, so each concurrent
 evaluation costs that much commit charge) and 16 MB in a 32-bit process. The depth a program can reach then does
-not depend on the caller's thread. Evaluation threads are reused for back-to-back evaluations. In a 32-bit process,
-evaluations beyond 512 MB of evaluation thread stacks run on the calling thread instead. A nonzero
+not depend on the caller's thread. Evaluation threads are pooled for the process and reused for back-to-back
+evaluations; a VM is not tied to one of them, so two evaluations of the same VM may run on different threads. In a
+32-bit process, evaluations beyond 512 MB of evaluation thread stacks run on the calling thread instead. A nonzero
 `EvaluationStackSize` must be at least `JsonnetVm.MinEvaluationStackSize` (1 MB).
 
 Importers, native functions and the `std.trace` writer are called on that thread. One that needs the caller's

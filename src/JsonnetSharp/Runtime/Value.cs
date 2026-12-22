@@ -183,8 +183,9 @@ internal sealed class ValueStringTree : ValueString
     }
 
     // buildFullString, iterative: the tree can be as deep as the number of concatenations.
-    private static void BuildFullString(ValueString s, List<int> buf)
+    private static void BuildFullString(ValueString s, int[] buf)
     {
+        int pos = 0;
         Stack<ValueString> todo = new();
         todo.Push(s);
         while (todo.Count > 0)
@@ -200,7 +201,9 @@ internal sealed class ValueStringTree : ValueString
             }
             else
             {
-                buf.AddRange(cur.GetRunes());
+                int[] runes = cur.GetRunes();
+                System.Array.Copy(runes, 0, buf, pos, runes.Length);
+                pos += runes.Length;
             }
         }
     }
@@ -209,9 +212,10 @@ internal sealed class ValueStringTree : ValueString
     {
         if (_right != null)
         {
-            List<int> result = new(_len);
+            // One buffer, like go's make([]rune, 0, s.len): a list plus ToArray held the string twice.
+            int[] result = new int[_len];
             BuildFullString(this, result);
-            _left = new ValueFlatString(result.ToArray());
+            _left = new ValueFlatString(result);
             _right = null;
         }
     }

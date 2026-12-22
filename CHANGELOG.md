@@ -17,6 +17,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   ("open <path>/: The directory name is invalid.") instead of .NET's localized text.
 - `JsonnetNativeFunction.Parameters` is read-only: casting it back to `string[]` no longer lets a caller change the
   names after they were validated.
+- Flattening a string built by concatenation (when it is indexed, output or read by most builtins) copied its
+  code points twice, doubling peak memory; it now copies them once, as go-jsonnet does.
 
 ### Changed
 
@@ -24,7 +26,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `ResolveImport`, `ImportData` and `FindDependencies` (no stack trace or trailing newline, and
   `InvalidOperationException` for an importer that returns a different `JsonnetContents` instance); a
   `FileImporter` keeps its own file cache; `FindDependencies` does not resolve symbolic links or letter case;
-  an interrupt has no effect with `EvaluationStackSize = 0`.
+  an interrupt has no effect with `EvaluationStackSize = 0`; evaluation threads are pooled per process, so one VM
+  may evaluate on different threads.
 
 ## [0.1.0] - 2026-11-06
 

@@ -10,6 +10,8 @@
 
     <IsPackable>false</IsPackable>
     <IsTestProject>true</IsTestProject>
+    <!-- Some tests hold strings of several GB; two frameworks running them at once ran a 16 GB CI machine out of memory -->
+    <TestTfmsInParallel>false</TestTfmsInParallel>
   </PropertyGroup>
 
   <ItemGroup>

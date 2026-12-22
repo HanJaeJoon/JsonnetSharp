@@ -480,25 +480,6 @@ public class DogfoodRound1Tests
         Assert.Equal(expected, new JsonnetVm().EvaluationStackSize);
     }
 
-    // per-eval-thread-perf-regression, per-eval-thread-overhead: evaluations reuse the evaluation thread
-    [Fact]
-    public void EvaluationThreadIsReused()
-    {
-        List<int> ids = new();
-        JsonnetVm vm = new();
-        vm.NativeFunction(new JsonnetNativeFunction("id", Array.Empty<string>(), _ =>
-        {
-            ids.Add(Environment.CurrentManagedThreadId);
-            return 1.0;
-        }));
-        for (int k = 0; k < 20; k++)
-        {
-            vm.EvaluateAnonymousSnippet("x", "std.native('id')()");
-        }
-        Assert.Single(ids.Distinct());
-        Assert.NotEqual(Environment.CurrentManagedThreadId, ids[0]);
-    }
-
     private sealed class ThrowingImporter : IJsonnetImporter
     {
         public Exception Error = new IOException("disk gone");
@@ -836,6 +817,27 @@ public class SerialDogfoodTests
         }
     }
 
+    // per-eval-thread-perf-regression, per-eval-thread-overhead: evaluations reuse the evaluation thread.
+    // Serial: the pool is shared by the process, so with other evaluations in flight (tests running in parallel)
+    // back-to-back evaluations of one VM get different pooled threads.
+    [Fact]
+    public void EvaluationThreadIsReused()
+    {
+        List<int> ids = new();
+        JsonnetVm vm = new();
+        vm.NativeFunction(new JsonnetNativeFunction("id", Array.Empty<string>(), _ =>
+        {
+            ids.Add(Environment.CurrentManagedThreadId);
+            return 1.0;
+        }));
+        for (int k = 0; k < 20; k++)
+        {
+            vm.EvaluateAnonymousSnippet("x", "std.native('id')()");
+        }
+        Assert.Single(ids.Distinct());
+        Assert.NotEqual(Environment.CurrentManagedThreadId, ids[0]);
+    }
+
     // utf8-over-2gb-internal-crash: 738197504 three-byte code points are over 2 GB of UTF-8. Serial: several GB.
     [Fact]
     public void HugeUtf8StringsHashAndFailCleanly()
@@ -849,8 +851,12 @@ public class SerialDogfoodTests
             "local c = a + a + a + a; local y = c + c + a + a + a; ";
         JsonnetVm vm = new();
         Assert.Equal("\"cea9eee6f97ae1aa98f8ca38d7a6f8c2\"\n", vm.EvaluateAnonymousSnippet("x", y + "std.md5(y)"));
+        // The first evaluation's 5 GB are garbage now; without this the second one is built on top of them.
+        GC.Collect();
         Assert.StartsWith("RUNTIME ERROR: string is too long for .NET (its UTF-8 form is more than 2147483647 bytes)\n\t",
             Assert.Throws<JsonnetRuntimeException>(() => vm.EvaluateAnonymousSnippet("x", y + "std.parseYaml(y)")).Message);
+        // Not left for a later test to pay for: a long collection there can outlast the 1 s an evaluation thread stays idle.
+        GC.Collect();
     }
 
     // interrupt-latency-whole-builtin: std.makeArray(3e7) ran for 5 s after the interrupt. Serial: timing.
