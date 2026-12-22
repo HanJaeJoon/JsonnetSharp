@@ -5,7 +5,7 @@
     <LangVersion>latest</LangVersion>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <Version>0.1.0</Version>
+    <Version>0.1.1</Version>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <Authors>HanJaeJoon</Authors>
     <Description>A pure C# implementation of the Jsonnet data templating language, ported from go-jsonnet.</Description>

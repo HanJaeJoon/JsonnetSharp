@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-22
+
+### Fixed
+
+- On .NET 9 and later, a NaN operand of a bitwise operator (`|`, `&`, `^`, `<<`, `>>`) or of `std.char` (and so
+  `%c`) was converted to 0; it now gives go-jsonnet's result (`-9223372036854775808`, U+FFFD) on every runtime.
+- `FileImporter` on Windows reports a file path with a trailing separator as go-jsonnet does
+  ("open <path>/: The directory name is invalid.") instead of .NET's localized text.
+- `JsonnetNativeFunction.Parameters` is read-only: casting it back to `string[]` no longer lets a caller change the
+  names after they were validated.
+
+### Changed
+
+- Documentation: `StringOutput` and `OutputNewline` in the `*Multi` and `*Stream` methods; importer errors from
+  `ResolveImport`, `ImportData` and `FindDependencies` (no stack trace or trailing newline, and
+  `InvalidOperationException` for an importer that returns a different `JsonnetContents` instance); a
+  `FileImporter` keeps its own file cache; `FindDependencies` does not resolve symbolic links or letter case;
+  an interrupt has no effect with `EvaluationStackSize = 0`.
+
 ## [0.1.0] - 2026-11-06
 
 ### Added
@@ -98,5 +117,6 @@ Found in dogfooding round 1 ([docs/dogfooding/round1.md](docs/dogfooding/round1.
 - `MemoryImporter.Import` throws `ArgumentNullException` for a null argument, like `FileImporter.Import`.
 - Interrupting the waiting thread also stops a long `std.range` or `std.makeArray` (and so `std.repeat`).
 
-[Unreleased]: https://github.com/HanJaeJoon/JsonnetSharp/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/HanJaeJoon/JsonnetSharp/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/HanJaeJoon/JsonnetSharp/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/HanJaeJoon/JsonnetSharp/releases/tag/v0.1.0
