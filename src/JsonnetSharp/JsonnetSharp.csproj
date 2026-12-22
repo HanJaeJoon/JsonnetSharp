@@ -14,6 +14,7 @@
     <RepositoryUrl>https://github.com/HanJaeJoon/JsonnetSharp.git</RepositoryUrl>
     <PackageTags>jsonnet, go-jsonnet, JSON, configuration, templating, CSharp, .NET</PackageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageIcon>icon.png</PackageIcon>
     <RepositoryType>git</RepositoryType>
     <Copyright>Copyright (c) 2026 HanJaeJoon; portions Copyright 2015-2017 Google Inc. (go-jsonnet)</Copyright>
     <PackageReleaseNotes>See https://github.com/HanJaeJoon/JsonnetSharp/blob/main/CHANGELOG.md</PackageReleaseNotes>
@@ -40,6 +41,7 @@
 
   <ItemGroup>
     <None Include="..\..\README.md" Pack="true" PackagePath="\" />
+    <None Include="..\..\icon.png" Pack="true" PackagePath="\" />
     <None Include="..\..\LICENSE" Pack="true" PackagePath="\" />
     <None Include="..\..\THIRD-PARTY-NOTICES.md" Pack="true" PackagePath="\" />
   </ItemGroup>
